@@ -34,8 +34,10 @@ rules, but the scripts only know these six: do their steps by hand (`gh pr revie
   from GitHub meanwhile. A batch item already done there is reported, never re-run.
 - Cache the inventory per repo; query again only for omitted PRs, pagination, missing evidence or
   changed state. Never print a PR body whole: `gh pr view N --json body -q .body | sed -n
-  '/Release Notes/,/Configuration/p' | head -60`. Bound read-only output with `head`/`tail`; never
-  truncate a mutating script's output. Keep progress updates concise.
+  '/Release Notes/,/Configuration/p' | head -60`. Bound read-only output with `head`/`tail`, and
+  `git grep` with `cut -c1-200` (api has single-line base64 JSON); never truncate a mutating
+  script's output. Direct `gh` reads outside the scripts get `2>/dev/null` (`_lib.sh` filters gh's
+  stderr hints only for the scripts). Keep progress updates concise.
 - Tools you write (probe, parser, differential run) are Node.js files under `$SK/scripts/` with a
   purpose/usage header, never one-off code in `/tmp` or inline, never deleted; extend existing ones.
 
@@ -115,7 +117,7 @@ a file the reviewer or you then check, never a verdict:
 - **Failure second look:** given a failing job's log and `failures.sh` output, say whether the full
   failing block matches a known flake signature or looks like a real failure, quoting the lines.
   You decide the class and the retry.
-- **Changelog of a bump's transitive moves:** run `lockdiff.js` on base and head and group the output
+- **Changelog of a bump's transitive moves:** run `lockdiff.js --pr <repo> <pr>` and group the output
   (direct, runtime-path, dev-only, majors that are dedupe reshuffles). The reviewer judges the runtime ones.
 
 Never a quick scanner: fixes, security-relevant bumps, majors, probes, and anything on payment, auth,

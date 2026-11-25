@@ -50,7 +50,7 @@ For every item, dependency-only bumps included. Green CI proves only what the te
   disabled flag, production-only install), compare old and new versions directly (a small probe, a
   differential run), or add a test that fails on the broken behaviour and passes on the fix.
 - For lockfile changes, list the transitive packages that moved (`node "$SK/scripts/lockdiff.js"
-  base.json head.json`) and check the ones in the runtime path (`fixing.md` §4h).
+  --pr <repo> <pr>`, or `base.json head.json` for an unpushed fix) and check the ones in the runtime path (`fixing.md` §4h).
 - For a fix commit, review its diff like any code change: correctness, scope, and the tests it adds.
 - Frontend: when a package listed in `allowScripts` moves, lockfile-only bumps included, its
   `name@version` entry must move too (`fixing.md` §3): npm 11 ignores the list, so nothing fails
