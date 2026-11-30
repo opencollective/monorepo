@@ -9,6 +9,11 @@ source "$(dirname "$0")/_lib.sh"; resolve_repo "${1:-}"; shift || true
 json=""; fast=""
 for opt in "$@"; do case "$opt" in --json) json=1 ;; --fast) fast=1 ;; *) echo "unknown option $opt" >&2; exit 2 ;; esac; done
 me=$(gh api user --jq .login)
+# required checks of main (branch protection), one call; a required context missing from a PR's rollup never reports
+# (renamed or removed job) and blocks the merge even when everything else is green. Unknown access: no flag.
+required=$(ghr api "repos/$REPO/branches/main/protection/required_status_checks" \
+  --jq '([.checks[]?.context] + (.contexts // [])) | unique' 2>/dev/null) || required='[]'
+[[ "$required" == \[* ]] || required='[]'
 FIELDS=number,title,headRefName,headRefOid,updatedAt,isDraft,mergeable,mergeStateStatus,statusCheckRollup,labels,author,reviewDecision
 if ! raw=$(ghr pr list -R "$REPO" --state open --limit 100 --json "$FIELDS"); then
   # the checks of 100 PRs in one GraphQL query time out (504) on api: list light, then one call per dependency PR
@@ -51,12 +56,13 @@ enriched=$(jq -c '.[]' <<<"$raw" | while read -r pr; do
     [[ "$foreign" == \[* ]] || foreign='["unknown"]'
   fi
   checks=$(checks_summary <<<"$pr")
-  jq -c --argjson checks "$checks" --argjson behind "${behind:-null}" --argjson foreign "${foreign:-[]}" '
+  jq -c --argjson checks "$checks" --argjson required "$required" --argjson behind "${behind:-null}" --argjson foreign "${foreign:-[]}" '
     . + {behind: $behind,
          foreign: $foreign,
          failing: $checks.failing,
          pending: $checks.pending,
          green: $checks.green,
+         missingRequired: ($required - [.statusCheckRollup[] | .name // .context // empty]),
          lastCheck: ([.statusCheckRollup[] | .completedAt // .startedAt // empty] | max // null),
          labels: [.labels[].name]}
     | del(.statusCheckRollup, .commitAuthors)' <<<"$pr"
@@ -67,6 +73,7 @@ jq -r '.[] | [.number, (.author.login|sub("app/";"")|.[0:4]), .isDraft, .mergeab
   | while IFS=$'\t' read -r n a d m r b f t; do printf "%-6s %-5s %-6s %-11s %-7s %-7s %-8s %s\n" "$n" "$a" "$d" "$m" "$r" "$b" "$f" "$t"; done
 echo
 jq -r '.[] | "#\(.number): " + (if (.failing|length)>0 then "FAILING " + (.failing|join(", ")) elif (.pending|length)>0 then "pending (\(.pending|length))" elif .green then "green" else "no successful checks" end)
+  + (if (.missingRequired|length)>0 then " | required checks never reported: \(.missingRequired|join(", ")) (merge blocked; branch protection is a settings change)" else "" end)
   + (if .mergeable=="CONFLICTING" then " | CONFLICTING" else "" end)
   + (if (.foreign|length)>0 then " | foreign commits by \(.foreign|join(","))" else "" end)
   + (if (.labels|index("blocked")) then " | label:blocked" else "" end)

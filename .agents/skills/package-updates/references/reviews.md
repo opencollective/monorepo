@@ -20,6 +20,10 @@ pushing, resolving threads and "the usual" is in SKILL.md, Authorization.
   since a digest is a summary, not evidence.
 - **Repo slugs** in the brief come from `repo-facts.sh` (`opencollective/opencollective-<repo>`,
   except `opencollective/contributors-svg`); a guessed `opencollective-<repo>` fails for the latter.
+- **Main as it is on GitHub**, not the user's checkout, which can be days behind: read files with
+  `gh api repos/<slug>/contents/<path> -q .content | base64 -d`, or `git fetch` into a scratch
+  worktree first (2026-11-29: a reviewer read rest and images from stale checkouts and said
+  graphql-eslint v5 was not merged there; it had been for two days).
 - **Evidence** goes to `$S/reviews/<repo>-<pr>@<head>.md`: the breaking changes with the call sites
   and greps behind each verdict, what CI exercises on them, any differential probe (from a scratch
   worktree, never the user's checkout), and each AI finding with its thread id.
