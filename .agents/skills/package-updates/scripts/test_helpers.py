@@ -351,6 +351,16 @@ sys.exit(r.returncode)
         self.assertFalse(value['green'])
         self.assertEqual(value['failing'], ['test'])
 
+    def test_inventory_flags_required_check_that_never_reported(self):
+        fixture = {'pr': pr(), 'protection': {'contexts': ['test', 'e2e (0)'], 'checks': [{'context': 'test'}]}}
+        result = self.call('list-prs.sh', fixture, '--json', '--fast')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)[0]['missingRequired'], ['e2e (0)'])
+        text = self.call('list-prs.sh', fixture, '--fast')
+        self.assertIn('required checks never reported: e2e (0)', text.stdout)
+        unprotected = self.call('list-prs.sh', {'pr': pr()}, '--json', '--fast')
+        self.assertEqual(json.loads(unprotected.stdout)[0]['missingRequired'], [])
+
     def test_inventory_incomplete_author_page_fetches_all_commit_authors(self):
         value = pr(commits=[{'authors': [{'login': 'human'}, {'login': 'renovate[bot]'}]}])
         graphql = {'data': {'repository': {'pullRequests': {'nodes': [{
