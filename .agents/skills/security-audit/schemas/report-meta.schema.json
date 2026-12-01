@@ -102,7 +102,7 @@
       ]
     },
     "githubIssue": {
-      "$comment": "GitHub issue on opencollective/opencollective-security linked to this report. Written by the dashboard.",
+      "$comment": "GitHub issue on oficonsortium/opencollective-security linked to this report. Written by the dashboard.",
       "oneOf": [
         {
           "type": "null"

@@ -14,7 +14,7 @@ Orchestrator skill. GitHub MCP is required. **Do not** open fix PRs or patch pro
 3. Load [../review-feature-security/SKILL.md](../review-feature-security/SKILL.md) for known-safe product patterns - not as a reason to close issues in this repo (see **Repo scope vs bounty policy** below).
 4. For code validation and PoCs, follow the investigation bar in [../security-investigate-issue/SKILL.md](../security-investigate-issue/SKILL.md) and [../security-investigate/_shared.md](../security-investigate/_shared.md) (parse → reproduce/disprove → minimal PoC when claiming **confirmed** still exists).
 
-**Repo:** `owner` `opencollective`, `repo` `opencollective-security`.
+**Repo:** `owner` `oficonsortium`, `repo` `opencollective-security`.
 
 ## Repo scope vs bounty policy
 
@@ -48,7 +48,7 @@ Parse optional filters from the user message:
 | Issue numbers (`#123`, list) | Only those issues                                                                              |
 | Labels                       | Pass to the issue-listing tool                                                                 |
 | `state`                      | Default **OPEN** unless user asks for closed or all                                            |
-| Search / keywords            | Search `repo:opencollective/opencollective-security` plus user terms                           |
+| Search / keywords            | Search `repo:oficonsortium/opencollective-security` plus user terms                            |
 | `limit` / `max`              | Cap how many issues get a sub-agent (default **10** if unstated; confirm before large batches) |
 | **Force re-review**          | Include issues that already have the stamp (see above)                                         |
 

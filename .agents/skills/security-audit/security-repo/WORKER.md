@@ -1,6 +1,6 @@
 # Cloudflare worker contract (superseded)
 
-Live operator path: `dashboard/` in [opencollective/opencollective-security](https://github.com/opencollective/opencollective-security). This file is the on-disk ingest/send contract. A Cloudflare worker that opens PRs is not implemented and is not the send gate. Never run a model in a mail poller.
+Live operator path: `dashboard/` in [oficonsortium/opencollective-security](https://github.com/oficonsortium/opencollective-security). This file is the on-disk ingest/send contract. A Cloudflare worker that opens PRs is not implemented and is not the send gate. Never run a model in a mail poller.
 
 ## Ingest (Gmail to reports/)
 

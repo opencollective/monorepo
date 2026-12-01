@@ -78,10 +78,10 @@ When abuse may leave **queryable traces** (DB rows, audit logs, etc.).
 
 ### GitHub issue
 
-**Offer** to create on **`opencollective/opencollective-security`**. Do not create without user acceptance. Do not use browser automation.
+**Offer** to create on **`oficonsortium/opencollective-security`**. Do not create without user acceptance. Do not use browser automation.
 
 - **Offer when:** Fully confirmed + `issue.md` (primary); provisional/invalid only if user may want a record.
-- **On accept:** GitHub MCP available; read the issue-create tool schema. Title/body from `issue.md` when present; no secrets or raw exploit steps if undisclosed. Use existing labels only. Return issue URL or leave `issue.md` for manual paste at [New issue](https://github.com/opencollective/opencollective-security/issues/new).
+- **On accept:** GitHub MCP available; read the issue-create tool schema. Title/body from `issue.md` when present; no secrets or raw exploit steps if undisclosed. Use existing labels only. Return issue URL or leave `issue.md` for manual paste at [New issue](https://github.com/oficonsortium/opencollective-security/issues/new).
 
 ## In-chat summary
 

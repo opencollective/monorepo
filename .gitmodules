@@ -45,6 +45,6 @@
 	ignore = all
 [submodule "opencollective-security"]
 	path = opencollective-security
-	url = git@github.com:opencollective/opencollective-security.git
+	url = git@github.com:oficonsortium/opencollective-security.git
 	branch = main
 	ignore = all

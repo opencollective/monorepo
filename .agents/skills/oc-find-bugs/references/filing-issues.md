@@ -7,7 +7,7 @@ Applies only to bugs the operator approved for an issue in step 5, with their ap
 For each bug, search both repos, open and closed, by file, function and distinctive terms:
 
 ```bash
-for repo in opencollective/opencollective opencollective/opencollective-security; do
+for repo in opencollective/opencollective oficonsortium/opencollective-security; do
   gh search issues --repo "$repo" --include-prs "<function or symptom>" --json repository,number,title,state,url
 done
 ```
@@ -48,11 +48,11 @@ gh issue create --repo opencollective/opencollective --title "<short symptom in 
 gh issue edit <n> --repo opencollective/opencollective --type Bug
 ```
 
-## Security bugs → `opencollective/opencollective-security`
+## Security bugs → `oficonsortium/opencollective-security`
 
 Private. Never put security bugs, their tests or their exploit path in the public repo, a commit message, or a PR body.
 
-Follow [OC-OVERLAY.md](../../security-audit/OC-OVERLAY.md) for the fingerprint (`oc:<repo>:<class>:<canonical-ref>`, first line of the body), the **Issue body template**, and the label rules. For this skill: Report ID `harness`, Reporter `oc-find-bugs`, the failing test inline or as the PoC path under `priv/find-bugs/<run-id>/`. Native type **Bug**; labels from the live list (`gh label list --repo opencollective/opencollective-security --limit 200`):
+Follow [OC-OVERLAY.md](../../security-audit/OC-OVERLAY.md) for the fingerprint (`oc:<repo>:<class>:<canonical-ref>`, first line of the body), the **Issue body template**, and the label rules. For this skill: Report ID `harness`, Reporter `oc-find-bugs`, the failing test inline or as the PoC path under `priv/find-bugs/<run-id>/`. Native type **Bug**; labels from the live list (`gh label list --repo oficonsortium/opencollective-security --limit 200`):
 
 - `source > harness`
 - `service > api` / `service > frontend` / `service > rest` / `service > pdf`
