@@ -43,7 +43,7 @@ Embed in every GitHub issue body (and local `issue.md`) as a hidden HTML comment
 Code first, LLM last. Search in this order:
 
 1. `harness/index.json` by exact `fingerprint`, title, paths, and report metadata.
-2. GitHub issues on `opencollective/opencollective-security` (open and closed) for the HTML comment above, then title and body terms.
+2. GitHub issues on `oficonsortium/opencollective-security` (open and closed) for the HTML comment above, then title and body terms.
 3. Triage folders: grep `opencollective-security/reports/**` and `opencollective-security/internal/**` for fingerprints and distinctive terms in `issue.md` / `reply.md`.
 4. Optional: prior hunt outputs under `harness/**/runs/**/findings.json`.
 
@@ -71,7 +71,7 @@ Do not invent labels. Product code stays read-only. Do not open auto-fix PRs on 
 
 ## Issue body template
 
-Match [opencollective-security#200](https://github.com/opencollective/opencollective-security/issues/200). Put the fingerprint comment first. For harness hunts, Report ID is `harness` and Reporter is `security-audit harness`. For bounty-origin rows, use the real report ID and reporter (Gmail-ingested mail: full folder id `gm_<gmailId>`, not the bare Gmail id).
+Match [opencollective-security#200](https://github.com/oficonsortium/opencollective-security/issues/200). Put the fingerprint comment first. For harness hunts, Report ID is `harness` and Reporter is `security-audit harness`. For bounty-origin rows, use the real report ID and reporter (Gmail-ingested mail: full folder id `gm_<gmailId>`, not the bare Gmail id).
 
 ```markdown
 <!-- oc-fingerprint: oc:api:2fa:graphql.v2.mutation.editVendor.payoutMethod -->

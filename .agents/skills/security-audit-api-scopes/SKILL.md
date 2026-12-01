@@ -137,7 +137,7 @@ Examples: `oc:api:scope:graphql.v2.mutation.Mutation.editExpense`, `oc:api:scope
 ## Dedup and filing
 
 1. Search `opencollective-security/harness/index.json` (when present).
-2. Search GitHub `opencollective/opencollective-security` (open and closed). Known related: OAuth `account` on host-wide tax ID export; `updateAccountPlatformSubscription` missing `account` (#11720); OAuth `email` on transactions/receipts (fingerprint `oc:api:scope:graphql.v2.object_field.Account.emails` and related); export scope escalation (`oc:api:scope:graphql.v2.mutation.Mutation.exportTransactions` / exportRequests class); incognito-in-export is a **distinct** facet from transactions-scope escalation (require `incognito` on TRANSACTIONS exports rather than a stored include flag).
+2. Search GitHub `oficonsortium/opencollective-security` (open and closed). Known related: OAuth `account` on host-wide tax ID export; `updateAccountPlatformSubscription` missing `account` (#11720); OAuth `email` on transactions/receipts (fingerprint `oc:api:scope:graphql.v2.object_field.Account.emails` and related); export scope escalation (`oc:api:scope:graphql.v2.mutation.Mutation.exportTransactions` / exportRequests class); incognito-in-export is a **distinct** facet from transactions-scope escalation (require `incognito` on TRANSACTIONS exports rather than a stored include flag).
 3. Upsert hunt fields (must not rewrite `reports[]`):
 
 ```bash

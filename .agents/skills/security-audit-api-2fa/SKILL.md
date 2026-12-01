@@ -47,7 +47,7 @@ For each row in the enumerator JSON, trace `file` + `line` + `twoFactor.callees`
 
 ## What is confirmed
 
-**Confirmed** = missing 2FA call on an admin-write mutation with a **real threat model**, in the class of `editVendor` payout 2FA bypass ([opencollective-security #200](https://github.com/opencollective/opencollective-security/issues/200)).
+**Confirmed** = missing 2FA call on an admin-write mutation with a **real threat model**, in the class of `editVendor` payout 2FA bypass ([opencollective-security #200](https://github.com/oficonsortium/opencollective-security/issues/200)).
 
 Unambiguous missing call: confirm from **source trace + threat model**. Mocha PoC when cheap (phase 2). Do not file from enumerator flags alone.
 
@@ -64,7 +64,7 @@ Stable across runs. No line numbers, waves, or severity in the fingerprint.
 ## Dedup and filing
 
 1. Search `opencollective-security/harness/index.json` (when present).
-2. Search GitHub `opencollective/opencollective-security` issues (open and closed).
+2. Search GitHub `oficonsortium/opencollective-security` issues (open and closed).
 3. Grep `reports/` and `internal/` in the security repo checkout for the same fingerprint.
 4. Upsert hunt fields (must not rewrite `reports[]`):
 

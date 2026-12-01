@@ -31,11 +31,11 @@ Search the security repo checkout for prior runs of the **same finding** (not me
 
 ### 2. GitHub (`opencollective-security`)
 
-Search [opencollective-security](https://github.com/opencollective/opencollective-security/issues) via **GitHub MCP**.
+Search [opencollective-security](https://github.com/oficonsortium/opencollective-security/issues) via **GitHub MCP**.
 
 **If MCP unavailable:** Require enablement or explicit user confirmation that no matching issue exists. Do not skip to full triage without that.
 
-**Search:** From the finding, extract terms (vuln class, service, endpoint/mutation, paths, distinctive phrases). Run **multiple** issue-search queries for `opencollective/opencollective-security`; include open **and** closed issues (fixed-but-documented still counts). Compare candidates with **high confidence** (same code path or missing control, not shared keywords). If a report or reference ID was supplied, search issue bodies for it too.
+**Search:** From the finding, extract terms (vuln class, service, endpoint/mutation, paths, distinctive phrases). Run **multiple** issue-search queries for `oficonsortium/opencollective-security`; include open **and** closed issues (fixed-but-documented still counts). Compare candidates with **high confidence** (same code path or missing control, not shared keywords). If a report or reference ID was supplied, search issue bodies for it too.
 
 Also check whether a confident GitHub match already has a folder under `internal/` (cross-link in the duplicate write-up when both exist).
 

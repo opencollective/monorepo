@@ -1,6 +1,6 @@
 # opencollective-security layout (skill copy)
 
-Live files are in [opencollective/opencollective-security](https://github.com/opencollective/opencollective-security). This directory is a matching template for the skill tree.
+Live files are in [oficonsortium/opencollective-security](https://github.com/oficonsortium/opencollective-security). This directory is a matching template for the skill tree.
 
 `harness/index.json` starts empty and is patched with `scripts/patch-index.cjs`.
 

@@ -69,7 +69,7 @@ Dates are best guesses: state the evidence (PR link and date) behind each one so
 
 ## Security work
 
-Issues from the private `opencollective/opencollective-security` repository may sit on the board; their contents are redacted for the public. Never put vulnerability details into a public issue, card title, or comment. The README states the public convention: security work appears as **Security fix** cards added once the fix is deployed, plus an ongoing **Security report handling** card. When asked to record a security fix publicly, create the generic card after deployment and keep details in the private repository.
+Issues from the private `oficonsortium/opencollective-security` repository may sit on the board; their contents are redacted for the public. Never put vulnerability details into a public issue, card title, or comment. The README states the public convention: security work appears as **Security fix** cards added once the fix is deployed, plus an ongoing **Security report handling** card. When asked to record a security fix publicly, create the generic card after deployment and keep details in the private repository.
 
 ## Add or create items
 
