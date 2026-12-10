@@ -1,0 +1,158 @@
+#!/usr/bin/env node
+/**
+ * The API-equivalent cost of an audit run, per role, from Claude Code's transcripts: what the
+ * run would cost at API list prices. On a subscription nothing is billed per token; this sizes
+ * the run against its estimate and cap.
+ *
+ * Counts every session of the project that mentions the run id (in practice its run folder),
+ * from --since on: the lead's own messages, and its sub-agents and workflow agents. A
+ * sub-agent's role comes from its label or description: hunter..., screen..., prover...,
+ * verifier... (anything else is "other"). The lead's figure includes whatever else that
+ * session did during the run.
+ *
+ * Usage: node cost.mjs <run-id> --since <ISO time> [--project <dir>] [--json]
+ *   --project  the transcripts folder (default: ~/.claude/projects/<cwd with - for / and .>)
+ */
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, join } from 'node:path';
+import { parseArgs } from 'node:util';
+
+// USD per million tokens: input, cache write 5 min, cache write 1 h, cache read, output.
+const PRICES = {
+  mythos: [8, 10, 16, 0.2, 40],
+  fable: [8, 10, 16, 0.2, 40],
+  opus: [4, 5, 8, 0.2, 20],
+  sonnet: [2, 2.5, 4, 0.1, 10],
+  haiku: [0.1, 0.125, 0.2, 0.01, 0.5],
+};
+// Haiku above 100k prompt tokens.
+const HAIKU_LONG = [0.5, 0.625, 1, 0.05, 2.5];
+const ROLES = [
+  ['hunter', /^hunt/i],
+  ['screen', /^screen/i],
+  ['prover', /^prov/i],
+  ['verifier', /^verif/i],
+];
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    since: { type: 'string' },
+    project: { type: 'string' },
+    json: { type: 'boolean', default: false },
+    help: { type: 'boolean', short: 'h' },
+  },
+});
+const [runId] = positionals;
+if (values.help || !runId || !values.since || Number.isNaN(Date.parse(values.since))) {
+  console.error('Usage: node cost.mjs <run-id> --since <ISO time> [--project <dir>] [--json]');
+  process.exit(values.help ? 0 : 1);
+}
+const since = Date.parse(values.since);
+const project = values.project ?? join(homedir(), '.claude', 'projects', process.cwd().replace(/[^a-zA-Z0-9]/g, '-'));
+
+const warnings = new Set();
+const price = (model, usage) => {
+  const key = Object.keys(PRICES).find(name => (model ?? '').includes(name));
+  if (!key) {
+    if (model && model !== '<synthetic>') warnings.add(`no price for model ${model}: counted as $0`);
+    return 0;
+  }
+  const cache = usage.cache_creation ?? {};
+  const write1h = cache.ephemeral_1h_input_tokens ?? 0;
+  const write5m = usage.cache_creation
+    ? (cache.ephemeral_5m_input_tokens ?? 0)
+    : (usage.cache_creation_input_tokens ?? 0);
+  const input = usage.input_tokens ?? 0;
+  const read = usage.cache_read_input_tokens ?? 0;
+  const p = key === 'haiku' && input + read + write1h + write5m > 100_000 ? HAIKU_LONG : PRICES[key];
+  return (input * p[0] + write5m * p[1] + write1h * p[2] + read * p[3] + (usage.output_tokens ?? 0) * p[4]) / 1e6;
+};
+
+/** The cost of one transcript's requests from --since on (the last line of a request holds its usage). */
+const transcriptCost = file => {
+  const requests = new Map();
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    if (!line.includes('"usage"')) continue;
+    let entry;
+    try {
+      entry = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    const message = entry.message;
+    if (!message?.usage || Date.parse(entry.timestamp) < since) continue;
+    requests.set(entry.requestId ?? message.id ?? entry.uuid, [message.model, message.usage]);
+  }
+  let total = 0;
+  for (const [model, usage] of requests.values()) total += price(model, usage);
+  return total;
+};
+
+const walk = dir =>
+  readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
+    entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)],
+  );
+
+const sessions = readdirSync(project)
+  .filter(name => name.endsWith('.jsonl'))
+  .map(name => join(project, name))
+  .filter(file => statSync(file).mtimeMs >= since && readFileSync(file, 'utf8').includes(runId));
+
+const byRole = { lead: { agents: 0, usd: 0, each: [] } };
+for (const file of sessions) {
+  byRole.lead.agents += 1;
+  byRole.lead.usd += transcriptCost(file);
+  const subagents = join(project, basename(file, '.jsonl'), 'subagents');
+  if (!existsSync(subagents)) continue;
+  for (const transcript of walk(subagents).filter(f => /agent-[^/]*\.jsonl$/.test(f))) {
+    if (statSync(transcript).mtimeMs < since) continue;
+    const usd = transcriptCost(transcript);
+    if (usd === 0) continue;
+    let label = '';
+    try {
+      label = JSON.parse(readFileSync(transcript.replace(/\.jsonl$/, '.meta.json'), 'utf8')).description ?? '';
+    } catch {
+      // No meta file: "other".
+    }
+    const role = ROLES.find(([, pattern]) => pattern.test(label))?.[0] ?? 'other';
+    byRole[role] ??= { agents: 0, usd: 0, each: [] };
+    byRole[role].agents += 1;
+    byRole[role].usd += usd;
+    byRole[role].each.push(usd);
+  }
+}
+
+const round = usd => Math.round(usd * 100) / 100;
+const median = list => {
+  const sorted = [...list].sort((a, b) => a - b);
+  return sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
+};
+const spent = round(Object.values(byRole).reduce((sum, role) => sum + role.usd, 0));
+const summary = {
+  run: runId,
+  since: values.since,
+  sessions: sessions.length,
+  spent,
+  by_role: Object.fromEntries(Object.entries(byRole).map(([role, r]) => [role, round(r.usd)])),
+  agents: Object.fromEntries(Object.entries(byRole).map(([role, r]) => [role, r.agents])),
+  median_per_agent: Object.fromEntries(
+    Object.entries(byRole)
+      .filter(([role]) => role !== 'lead')
+      .map(([role, r]) => [role, round(median(r.each))]),
+  ),
+};
+if (values.json) {
+  console.log(JSON.stringify(summary, null, 1));
+} else {
+  if (!sessions.length) console.log(`No session in ${project} mentions ${runId} since ${values.since}.`);
+  for (const [role, r] of Object.entries(byRole)) {
+    const each = role === 'lead' ? '' : `, median $${round(median(r.each)).toFixed(2)} per agent`;
+    console.log(
+      `${role.padEnd(9)} ${String(r.agents).padStart(3)} ${role === 'lead' ? 'session(s)' : 'agents   '} $${round(r.usd).toFixed(2)}${each}`,
+    );
+  }
+  console.log(`total     API-equivalent $${spent.toFixed(2)}`);
+}
+for (const warning of warnings) console.error(`warning: ${warning}`);
