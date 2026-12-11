@@ -79,6 +79,11 @@ docker exec "$name" timeout --kill-after=10 "$test_timeout" \
   > "$dir/output.txt" 2>&1
 status=$?
 set -e
-echo "[prove.sh] exit code $status (124: timed out after ${test_timeout} s)" >> "$dir/output.txt"
+case "$status" in
+  0) footer='exit code 0: the test run passed' ;;
+  124 | 137) footer="exit code $status: timed out after ${test_timeout} s" ;;
+  *) footer="exit code $status: the test run failed" ;;
+esac
+echo "[prove.sh] $footer" >> "$dir/output.txt"
 tail -n 80 "$dir/output.txt"
 exit "$status"

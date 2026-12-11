@@ -4,18 +4,19 @@
  * run would cost at API list prices. On a subscription nothing is billed per token; this sizes
  * the run against its estimate and cap.
  *
- * Counts every session of the project that mentions the run id (in practice its run folder),
- * from --since on: the lead's own messages, and its sub-agents and workflow agents. A
+ * Counts every session that mentions the run id (in practice its run folder), in any project
+ * folder of Claude Code, from --since on: the lead's own messages, and its sub-agents and
+ * workflow agents. So it gives the same figures from any working directory. A
  * sub-agent's role comes from its label or description: hunter..., screen..., prover...,
  * verifier... (anything else is "other"). The lead's figure includes whatever else that
  * session did during the run.
  *
  * Usage: node cost.mjs <run-id> --since <ISO time> [--project <dir>] [--json]
- *   --project  the transcripts folder (default: ~/.claude/projects/<cwd with - for / and .>)
+ *   --project  one transcripts folder to read (default: every folder of ~/.claude/projects)
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 // USD per million tokens: input, cache write 5 min, cache write 1 h, cache read, output.
@@ -50,7 +51,14 @@ if (values.help || !runId || !values.since || Number.isNaN(Date.parse(values.sin
   process.exit(values.help ? 0 : 1);
 }
 const since = Date.parse(values.since);
-const project = values.project ?? join(homedir(), '.claude', 'projects', process.cwd().replace(/[^a-zA-Z0-9]/g, '-'));
+const projectsRoot = join(homedir(), '.claude', 'projects');
+const projects = values.project
+  ? [values.project]
+  : existsSync(projectsRoot)
+    ? readdirSync(projectsRoot, { withFileTypes: true })
+        .filter(entry => entry.isDirectory())
+        .map(entry => join(projectsRoot, entry.name))
+    : [];
 
 const warnings = new Set();
 const price = (model, usage) => {
@@ -95,16 +103,18 @@ const walk = dir =>
     entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)],
   );
 
-const sessions = readdirSync(project)
-  .filter(name => name.endsWith('.jsonl'))
-  .map(name => join(project, name))
-  .filter(file => statSync(file).mtimeMs >= since && readFileSync(file, 'utf8').includes(runId));
+const sessions = projects.flatMap(project =>
+  readdirSync(project)
+    .filter(name => name.endsWith('.jsonl'))
+    .map(name => join(project, name))
+    .filter(file => statSync(file).mtimeMs >= since && readFileSync(file, 'utf8').includes(runId)),
+);
 
 const byRole = { lead: { agents: 0, usd: 0, each: [] } };
 for (const file of sessions) {
   byRole.lead.agents += 1;
   byRole.lead.usd += transcriptCost(file);
-  const subagents = join(project, basename(file, '.jsonl'), 'subagents');
+  const subagents = join(dirname(file), basename(file, '.jsonl'), 'subagents');
   if (!existsSync(subagents)) continue;
   for (const transcript of walk(subagents).filter(f => /agent-[^/]*\.jsonl$/.test(f))) {
     if (statSync(transcript).mtimeMs < since) continue;
@@ -146,7 +156,9 @@ const summary = {
 if (values.json) {
   console.log(JSON.stringify(summary, null, 1));
 } else {
-  if (!sessions.length) console.log(`No session in ${project} mentions ${runId} since ${values.since}.`);
+  if (!sessions.length) {
+    console.log(`No session in ${values.project ?? projectsRoot} mentions ${runId} since ${values.since}.`);
+  }
   for (const [role, r] of Object.entries(byRole)) {
     const each = role === 'lead' ? '' : `, median $${round(median(r.each)).toFixed(2)} per agent`;
     console.log(

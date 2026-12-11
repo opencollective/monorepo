@@ -29,14 +29,16 @@ fingerprint=$(sed -n '1s/^<!-- oc-fingerprint: \([^ ]*\) -->$/\1/p' "$body")
 [ -n "$fingerprint" ] || { echo "The first line of $body is not <!-- oc-fingerprint: ... -->" >&2; exit 2; }
 service=$(cut -d: -f2 <<< "$fingerprint")
 title=$(head -n 1 "$title_file" | sed 's/[. ]*$//')
-# The team's style: hyphens, never em or en dashes.
-sed -i 's/ — / - /g; s/—/-/g; s/–/-/g' "$body"
+# The team's style: hyphens, never em or en dashes. In a copy: the draft stays as reviewed.
+filed_body=$(mktemp)
+trap 'rm -f "$filed_body"' EXIT
+sed 's/ — / - /g; s/—/-/g; s/–/-/g' "$body" > "$filed_body"
 
 labels=(--label "source > harness" --label "severity > $severity")
 # The repository has no `service > images` label.
 case "$service" in api | frontend | rest | pdf) labels+=(--label "service > $service") ;; esac
 for label in "$@"; do labels+=(--label "$label"); done
-url=$(gh issue create -R "$repo" --type Bug --title "$title" --body-file "$body" "${labels[@]}" |
+url=$(gh issue create -R "$repo" --type Bug --title "$title" --body-file "$filed_body" "${labels[@]}" |
   grep -o 'https://github.com/[^ ]*' | tail -n 1)
 [ -n "$url" ] || { echo "gh issue create returned no URL: check the repository before running again" >&2; exit 1; }
 echo "$url" > "$url_file"

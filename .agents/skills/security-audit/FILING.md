@@ -97,7 +97,8 @@ the test
 ````
 
 Plain, direct English; hyphens, never em or en dashes; every issue reference as
-`owner/repo#number`; no real people, emails or production data; no `@` mentions.
+`owner/repo#number`; no real people, emails or production data; no `@` mentions. The date in
+**Status** is the day the proof ran, not the date in the run id.
 
 ## Severity
 

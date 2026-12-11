@@ -43,28 +43,31 @@ Find what breaks a real trust boundary of Open Collective, prove it in a sandbox
 
 The operator builds the image with `npm run reports:build-sandbox` in the security repo, never
 during a run: a build removes the previous image. Its tests are `opencollective-api` tests, so
-audits target the API; the other services get reviews.
+audits target the API; the other services get reviews. A container has Postgres and nothing
+else: a proof that needs Redis or a provider stubs it, and says so.
 
 ## Models
 
-Audits run on the operator's Claude subscription in Claude Code. Dollars are API-equivalent:
-what the same tokens would cost on the API (December 2026 runs), to compare runs and set a cap.
+Audits run on the operator's Claude subscription in Claude Code. Amounts are API-equivalent US
+dollars: what the same tokens would cost on the API (December 2026 runs), to compare runs and set
+a cap. They are written `USD 5` in this file: the skill loader replaces a dollar sign followed by
+a digit with a word of the request.
 
-| Role     | Job                                     | Model                              | Effort | API-equivalent   |
-| -------- | --------------------------------------- | ---------------------------------- | ------ | ---------------- |
-| Lead     | this session: plan, gates, file, record | `claude-mythos-5-2`, session model | high   | $20-35 per audit |
-| Hunter   | reads one unit, returns candidates      | inherits the session model         | high   | ~$5 per unit     |
-| Screen   | candidate against KNOWN.md              | `claude-haiku-5-5` (`haiku`)       | low    | ~$0.02           |
-| Prover   | one mocha test in the sandbox           | `claude-sonnet-5-5` (`sonnet`)     | medium | ~$0.35           |
-| Verifier | refutes, rates, drafts the issue        | `claude-opus-5-5` (`opus`)         | high   | ~$1.20           |
+| Role     | Job                                     | Model                              | Effort | API-equivalent (USD) |
+| -------- | --------------------------------------- | ---------------------------------- | ------ | -------------------- |
+| Lead     | this session: plan, gates, file, record | `claude-mythos-5-2`, session model | high   | 20 to 35 per audit   |
+| Hunter   | reads one unit, returns candidates      | inherits the session model         | high   | about 5 per unit     |
+| Screen   | candidate against KNOWN.md              | `claude-haiku-5-5` (`haiku`)       | low    | about 0.02           |
+| Prover   | one mocha test in the sandbox           | `claude-sonnet-5-5` (`sonnet`)     | medium | about 0.35           |
+| Verifier | refutes, rates, drafts the issue        | `claude-opus-5-5` (`opus`)         | high   | about 1.20           |
 
-Estimate: $6.50 per unit plus $30 for the lead; 30 units come to about $225. Presets:
+Estimate: USD 6.50 per unit plus USD 30 for the lead; 30 units come to about USD 225. Presets:
 
 - **Recommended:** the table.
-- **Lower cost:** `claude-opus-5-5` as the session model, so for lead and hunters: about $135
+- **Lower cost:** `claude-opus-5-5` as the session model, so for lead and hunters: about USD 135
   for 30 units, with shallower hunting.
 - **Deeper:** Recommended plus a `second look` hunter at `xhigh` on every rating-5 unit, about
-  $7.50 each.
+  USD 7.50 each.
 
 Hunters get Mythos only by inheriting the session model: the Workflow `model` option takes the
 aliases `haiku`, `sonnet`, `opus` and `fable`. Only the operator switches it
@@ -156,9 +159,15 @@ leads and candidates with their screen, proof and verdict.
 
 After each wave:
 
+- Copy the Workflow task's output file to `<run-folder>/wave-<n>.result.json`: the task's own
+  folder does not outlive the session.
 - `node scripts/cost.mjs <run-id> --since <start of the run>`: give the operator the spend
   against the estimate, and stop before a wave would pass the cap.
 - Give the operator any `addressedToAgent` text, failed agents and capped candidates.
+- Settle what one test settles, yourself, with `scripts/prove.sh` and a test in its own
+  `poc/<name>/` folder: a lead whose only gap is a run, and a verifier's `followUp` (a claim
+  its draft lists under "Not established" that would change the severity). Put the result in the
+  draft, or in a comment for the issue with the same root cause.
 - Plan the next wave: leads worth a unit, second looks, units not yet run. Pass every candidate
   that reached a prover in `earlier`, with its outcome: `kept`, `dropped: <why>` or
   `refuted: <control, path:line>`.
@@ -168,9 +177,17 @@ Done when every planned unit has run, no lead worth a unit remains, or the cap i
 ### 4. Findings: gate 2
 
 Merge kept findings with the same root cause: the best proof stays, the others become evidence
-in its draft. Read every draft and its test end to end. Show the operator one line per finding
-(candidate, severity, title, new issue or comment on `#n`, proof: PoC or partial PoC), then the
-counts of refuted, blocked, dropped and capped candidates.
+in its draft. Hunters of one wave do not see each other's candidates, so the same root cause can
+come back from several units. Read every draft and its test end to end, against the code. Show
+the operator one line per finding (candidate, severity, title, new issue or comment on `#n`,
+proof: PoC or partial PoC), then the counts of refuted, blocked, dropped and capped candidates.
+Where your severity differs from the verifier's, give both and the proof that moved it. List
+apart:
+
+- findings that wait on a ruling: what the nearest ruling covers and what it leaves open;
+- known root causes with new evidence: a comment for their issue;
+- confirmed bugs that no lower-trust principal can trigger: plain bugs for the public tracker
+  (`opencollective/opencollective`), with nothing of the audit in them.
 
 Done when the operator has decided each finding: file, change or drop.
 
@@ -179,7 +196,9 @@ Done when the operator has decided each finding: file, change or drop.
 What the operator approved, as approved:
 
 - a new issue: `scripts/file-issue.sh <run-folder> <candidate> <severity> 'type > …' 'scope > …'`;
-- a comment: `gh issue comment <n> -R oficonsortium/opencollective-security --body-file <run-folder>/issues/<candidate>.md`.
+- a comment: `gh issue comment <n> -R oficonsortium/opencollective-security --body-file <run-folder>/issues/<candidate>.md`;
+- a plain bug: `gh issue create -R opencollective/opencollective --type Bug`, with what the bug
+  does and a test, and no word of the audit.
 
 Done when every approved finding has its issue or comment URL.
 
