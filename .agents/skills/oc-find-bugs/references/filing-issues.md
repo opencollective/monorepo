@@ -12,7 +12,7 @@ for repo in opencollective/opencollective oficonsortium/opencollective-security;
 done
 ```
 
-For security bugs, also search for the fingerprint (below) and follow the **Dedup** section of [OC-OVERLAY.md](../../security-audit/OC-OVERLAY.md). A match goes back to the operator: comment on the existing issue with the new evidence, or file anyway. A closed match is a candidate regression; say so.
+For security bugs, also search for the fingerprint (below) and follow the **Duplicates** section of [FILING.md](../../security-audit/FILING.md). A match goes back to the operator: comment on the existing issue with the new evidence, or file anyway. A closed match is a candidate regression; say so.
 
 ## Regular bugs → `opencollective/opencollective`
 
@@ -52,7 +52,7 @@ gh issue edit <n> --repo opencollective/opencollective --type Bug
 
 Private. Never put security bugs, their tests or their exploit path in the public repo, a commit message, or a PR body.
 
-Follow [OC-OVERLAY.md](../../security-audit/OC-OVERLAY.md) for the fingerprint (`oc:<repo>:<class>:<canonical-ref>`, first line of the body), the **Issue body template**, and the label rules. For this skill: Report ID `harness`, Reporter `oc-find-bugs`, the failing test inline or as the PoC path under `priv/find-bugs/<run-id>/`. Native type **Bug**; labels from the live list (`gh label list --repo oficonsortium/opencollective-security --limit 200`):
+Follow [FILING.md](../../security-audit/FILING.md) for the fingerprint (`oc:<target>:<class>:<canonical-ref>`, first line of the body), the issue body, and the label rules. For this skill: Report ID `harness`, Reporter `oc-find-bugs`, the failing test inline or as the PoC path under `priv/find-bugs/<run-id>/`. Native type **Bug**; labels from the live list (`gh label list --repo oficonsortium/opencollective-security --limit 200`):
 
 - `source > harness`
 - `service > api` / `service > frontend` / `service > rest` / `service > pdf`
