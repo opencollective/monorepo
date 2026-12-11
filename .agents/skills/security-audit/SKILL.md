@@ -58,15 +58,16 @@ a digit with a word of the request.
 
 | Role     | Job                                     | Model                              | Effort | API-equivalent (USD) |
 | -------- | --------------------------------------- | ---------------------------------- | ------ | -------------------- |
-| Lead     | this session: plan, gates, file, record | `claude-mythos-5-2`, session model | high   | 10 to 15 per audit   |
-| Hunter   | reads one unit, returns candidates      | inherits the session model         | high   | about 5.30 per unit  |
+| Lead     | this session: plan, gates, file, record | `claude-mythos-5-2`, session model | high   | about 15 per audit   |
+| Hunter   | reads one unit, returns candidates      | inherits the session model         | high   | about 6.60 per unit  |
 | Screen   | candidate against KNOWN.md              | `claude-haiku-5-5` (`haiku`)       | low    | about 0.01           |
-| Prover   | one mocha test in the sandbox           | `claude-sonnet-5-5` (`sonnet`)     | medium | about 0.16           |
-| Verifier | refutes, rates, drafts the issue        | `claude-opus-5-5` (`opus`)         | high   | 0.75 to 0.90         |
+| Prover   | one mocha test in the sandbox           | `claude-sonnet-5-5` (`sonnet`)     | medium | about 0.18           |
+| Verifier | refutes, rates, drafts the issue        | `claude-opus-5-5` (`opus`)         | high   | about 0.90           |
 
 The lead's figure comes from audits of 6 to 10 units, with its follow-up proofs, filing and
-record. Estimate: USD 6.50 per unit plus USD 15 for the lead, and USD 1.50 more per unit past
-10 (not yet measured); 30 units come to about USD 240. Presets:
+record. Estimate: USD 7 per unit, USD 1.10 per expected candidate (one per unit, two where
+open issues sit next to the area) and USD 15 for the lead, plus USD 1.50 per unit past 10 (not
+yet measured); 30 units come to about USD 290. Presets:
 
 - **Recommended:** the table.
 - **Lower cost:** `claude-opus-5-5` as the session model, so for lead and hunters: about USD 140
@@ -108,6 +109,8 @@ Give each unit:
 - the invariants of the threat model to check first, and the patterns to seed.
 
 Put never-audited areas, code changed since its last run and patterns with open issues first.
+An area next to open issues returns their root causes again: expect comments more than new
+issues there, and say so in the plan.
 Write `plan.md` in the run folder: units, waves, estimate, and a cap of about the estimate plus
 40%. Show the operator the units (one line each), the models table, the preset, the estimate,
 the cap and the current session model.
@@ -187,13 +190,16 @@ Done when every planned unit has run, no lead worth a unit remains, or the cap i
 
 ### 4. Findings: gate 2
 
-Merge kept findings with the same root cause: the best proof stays, the others become evidence
-in its draft. A verifier's `mergeInto` names the draft its part joins; hunters of one wave do not
-see each other's candidates, so look for more. Read every draft and its test end to end, against
-the code. Show the operator one line per finding (candidate, severity, title, new issue or
-comment on `#n`, proof: PoC or partial PoC), then the counts of refuted, blocked, dropped and
-capped candidates. Where your severity differs from the verifier's, give both and the proof that
-moved it. List apart:
+Merge kept findings with the same root cause: the best proof stays, the others become evidence in
+its draft. A verifier's `mergeInto` names the draft its part joins; hunters of one wave do not see
+each other's candidates, so look for more: screens can also send two proofs of one root cause to
+two issues, and both then go on the issue whose fix closes them. Read every draft and its test end
+to end, against the code. When the target's `main` has moved past the audited commit, read
+`git log <commit>..origin/main -- <files of the trace>` for each draft: drop what `main` fixed,
+and say in the draft what `main` changes. Show the operator one line per finding (candidate, severity,
+title, new issue or comment on `#n`, proof: PoC or partial PoC), then the counts of refuted,
+blocked, dropped and capped candidates. Where your severity differs from the verifier's, give both
+and the proof that moved it. List apart:
 
 - findings that wait on a ruling: what the nearest ruling covers and what it leaves open;
 - known root causes with new evidence: a comment for their issue;
