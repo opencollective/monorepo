@@ -4,12 +4,14 @@
  * run would cost at API list prices. On a subscription nothing is billed per token; this sizes
  * the run against its estimate and cap.
  *
- * Counts every session that mentions the run id (in practice its run folder), in any project
- * folder of Claude Code, from --since on: the lead's own messages, and its sub-agents and
- * workflow agents. So it gives the same figures from any working directory. A
- * sub-agent's role comes from its label or description: hunter..., screen..., prover...,
- * verifier... (anything else is "other"). The lead's figure includes whatever else that
- * session did during the run.
+ * Counts every session that mentions the run folder (security-audit/<run-id>), in any project
+ * folder of Claude Code, and spent tokens from --since on: the lead's own messages, and its
+ * sub-agents and workflow agents. So it gives the same figures from any working directory. Each
+ * session counted is listed with its project folder: one that is not the audit's comes from
+ * another task that read the run folder; leave it out with --project. A lead session resumed or
+ * continued in a new transcript shows as two. A sub-agent's role comes from its label or
+ * description: hunter..., screen..., prover..., verifier... (anything else is "other"). The
+ * lead's figure includes whatever else that session did during the run.
  *
  * Usage: node cost.mjs <run-id> --since <ISO time> [--project <dir>] [--json]
  *   --project  one transcripts folder to read (default: every folder of ~/.claude/projects)
@@ -103,30 +105,44 @@ const walk = dir =>
     entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)],
   );
 
-const sessions = projects.flatMap(project =>
+const runFolder = `security-audit/${runId}`;
+const candidates = projects.flatMap(project =>
   readdirSync(project)
     .filter(name => name.endsWith('.jsonl'))
     .map(name => join(project, name))
-    .filter(file => statSync(file).mtimeMs >= since && readFileSync(file, 'utf8').includes(runId)),
+    .filter(file => statSync(file).mtimeMs >= since && readFileSync(file, 'utf8').includes(runFolder)),
 );
 
 const byRole = { lead: { agents: 0, usd: 0, each: [] } };
-for (const file of sessions) {
-  byRole.lead.agents += 1;
-  byRole.lead.usd += transcriptCost(file);
+const sessions = [];
+for (const file of candidates) {
+  const own = transcriptCost(file);
+  const agents = [];
   const subagents = join(dirname(file), basename(file, '.jsonl'), 'subagents');
-  if (!existsSync(subagents)) continue;
-  for (const transcript of walk(subagents).filter(f => /agent-[^/]*\.jsonl$/.test(f))) {
-    if (statSync(transcript).mtimeMs < since) continue;
-    const usd = transcriptCost(transcript);
-    if (usd === 0) continue;
-    let label = '';
-    try {
-      label = JSON.parse(readFileSync(transcript.replace(/\.jsonl$/, '.meta.json'), 'utf8')).description ?? '';
-    } catch {
-      // No meta file: "other".
+  if (existsSync(subagents)) {
+    for (const transcript of walk(subagents).filter(f => /agent-[^/]*\.jsonl$/.test(f))) {
+      if (statSync(transcript).mtimeMs < since) continue;
+      const usd = transcriptCost(transcript);
+      if (usd === 0) continue;
+      let label = '';
+      try {
+        label = JSON.parse(readFileSync(transcript.replace(/\.jsonl$/, '.meta.json'), 'utf8')).description ?? '';
+      } catch {
+        // No meta file: "other".
+      }
+      agents.push([ROLES.find(([, pattern]) => pattern.test(label))?.[0] ?? 'other', usd]);
     }
-    const role = ROLES.find(([, pattern]) => pattern.test(label))?.[0] ?? 'other';
+  }
+  // A session that spent nothing since --since (the planning session, say) is not counted.
+  if (own === 0 && !agents.length) continue;
+  sessions.push({
+    session: basename(file, '.jsonl'),
+    project: basename(dirname(file)),
+    usd: own + agents.reduce((sum, [, usd]) => sum + usd, 0),
+  });
+  byRole.lead.agents += 1;
+  byRole.lead.usd += own;
+  for (const [role, usd] of agents) {
     byRole[role] ??= { agents: 0, usd: 0, each: [] };
     byRole[role].agents += 1;
     byRole[role].usd += usd;
@@ -143,7 +159,7 @@ const spent = round(Object.values(byRole).reduce((sum, role) => sum + role.usd, 
 const summary = {
   run: runId,
   since: values.since,
-  sessions: sessions.length,
+  sessions: sessions.map(entry => ({ ...entry, usd: round(entry.usd) })),
   spent,
   by_role: Object.fromEntries(Object.entries(byRole).map(([role, r]) => [role, round(r.usd)])),
   agents: Object.fromEntries(Object.entries(byRole).map(([role, r]) => [role, r.agents])),
@@ -157,7 +173,10 @@ if (values.json) {
   console.log(JSON.stringify(summary, null, 1));
 } else {
   if (!sessions.length) {
-    console.log(`No session in ${values.project ?? projectsRoot} mentions ${runId} since ${values.since}.`);
+    console.log(`No session in ${values.project ?? projectsRoot} mentions ${runFolder} since ${values.since}.`);
+  }
+  for (const entry of sessions) {
+    console.log(`session  ${entry.session.slice(0, 8)} in ${entry.project}: $${round(entry.usd).toFixed(2)}`);
   }
   for (const [role, r] of Object.entries(byRole)) {
     const each = role === 'lead' ? '' : `, median $${round(median(r.each)).toFixed(2)} per agent`;

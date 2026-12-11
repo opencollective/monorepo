@@ -100,6 +100,34 @@ Plain, direct English; hyphens, never em or en dashes; every issue reference as
 `owner/repo#number`; no real people, emails or production data; no `@` mentions. The date in
 **Status** is the day the proof ran, not the date in the run id.
 
+## A comment
+
+New evidence for a known issue: only what the issue does not hold yet, same style rules, no
+fingerprint line.
+
+```markdown
+**Reporter:** security-audit (run `<run-id>`)
+
+**Status:** Confirmed (local PoC, YYYY-MM-DD)
+
+**Working severity:** Medium (unchanged) | High (was Medium: why, in a few words)
+
+## <What it adds: the field, entry point or state, in a few words>
+
+Who does what through it, with `path:line`, and why the issue's fix covers it or not.
+
+## Proof
+
+The steps, the key lines of the test output, and how to run it.
+
+**Not established:** everything the proof stubbed, seeded with fixtures or did not run.
+
+<details><summary><code>&lt;candidate&gt;.test.ts</code></summary> the test </details>
+```
+
+Several pieces of evidence for one issue go in one comment, one `##` section each.
+`scripts/file-issue.sh <run-dir> <candidate> comment <n>` posts it.
+
 ## Severity
 
 What the proof shows sets the severity, never what the hunter guessed. Between two, the lower.
