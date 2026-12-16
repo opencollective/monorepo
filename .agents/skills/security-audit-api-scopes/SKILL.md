@@ -38,7 +38,7 @@ node --test .agents/skills/security-audit/scripts/enumerators.test.cjs
 
 ## Load known-safe patterns
 
-Read `.agents/skills/review-feature-security/SKILL.md` when present. `AGENTS.md`: public GraphQL introspection and permissive API CORS are not defects.
+Read `audits/api/threat-model.md` (what is and is not a finding) and the rulings in `memories/` in the security repo (`/workspace/opencollective-security`). `AGENTS.md`: public GraphQL introspection and permissive API CORS are not defects.
 
 OWASP framing: OAuth2 plus Access Control. Skill outputs win over the cheat sheet.
 
@@ -136,32 +136,15 @@ Examples: `oc:api:scope:graphql.v2.mutation.Mutation.editExpense`, `oc:api:scope
 
 ## Dedup and filing
 
-1. Search `opencollective-security/harness/index.json` (when present).
-2. Search GitHub `oficonsortium/opencollective-security` (open and closed). Known related: OAuth `account` on host-wide tax ID export; `updateAccountPlatformSubscription` missing `account` (#11720); OAuth `email` on transactions/receipts (fingerprint `oc:api:scope:graphql.v2.object_field.Account.emails` and related); export scope escalation (`oc:api:scope:graphql.v2.mutation.Mutation.exportTransactions` / exportRequests class); incognito-in-export is a **distinct** facet from transactions-scope escalation (require `incognito` on TRANSACTIONS exports rather than a stored include flag).
-3. Upsert hunt fields (must not rewrite `reports[]`):
-
-```bash
-node .agents/skills/security-audit/scripts/patch-index.cjs --mode hunt \
-  --index opencollective-security/harness/index.json \
-  --fingerprint 'oc:api:scope:graphql.v2.object_field.Account.emails' \
-  --title 'Account.emails bypasses OAuth email scope' \
-  --verdict confirmed --repo opencollective-api \
-  --path server/graphql/v2/interface/Account.ts \
-  --sha <api-commit>
-```
-4. File a Bug **only if confirmed and not a duplicate**. Label `source > harness`.
+1. `node .agents/skills/security-audit/scripts/context.mjs api <run-folder>` writes `KNOWN.md`: every issue of `oficonsortium/opencollective-security` (open and closed) with its fingerprint, the reports under review and the rulings. Grep it for the fingerprint and the field name.
+2. Search GitHub `oficonsortium/opencollective-security` (open and closed) for the related cases below. Known related: OAuth `account` on host-wide tax ID export; `updateAccountPlatformSubscription` missing `account` (#11720); OAuth `email` on transactions/receipts (fingerprint `oc:api:scope:graphql.v2.object_field.Account.emails` and related); export scope escalation (`oc:api:scope:graphql.v2.mutation.Mutation.exportTransactions` / exportRequests class); incognito-in-export is a **distinct** facet from transactions-scope escalation (require `incognito` on TRANSACTIONS exports rather than a stored include flag).
+3. File a Bug **only if confirmed and not a duplicate**, as [FILING.md](../security-audit/FILING.md) says: `scripts/file-issue.sh` adds `source > harness`.
 
 Confirmed = source trace of the field, the expected scope set, the actual helper/literal, and a real OAuth/personal-token threat model. Mocha PoC when cheap (phase 2).
 
 ## Artifacts
 
-Write under `opencollective-security/harness/api/runs/<YYYY-MM-DD>-<n>/` (and local gitignored `priv/security-audit/` when the security repo is not checked out). Do not patch product code from this hunter.
-
-If you produce `findings.json`, validate:
-
-```bash
-node .agents/skills/security-audit/validate-findings.cjs path/to/findings.json
-```
+Write under the gitignored `priv/security-audit/<YYYY-MM-DD>-api-scopes/`. A run that files issues also gets a run record in the security repo, `audits/runs/<run-id>.md`, as its `audits/README.md` says. Do not patch product code from this hunter.
 
 ## Enumerator limitations
 

@@ -11,7 +11,7 @@ Orchestrator skill. GitHub MCP is required. **Do not** open fix PRs or patch pro
 
 1. Confirm the GitHub MCP server is enabled for this workspace. If no GitHub tools are available: **stop immediately** and tell the user GitHub MCP must be enabled. Do not use `gh` CLI, raw REST/GraphQL, or browser automation as substitutes.
 2. Before any GitHub call, read the tool schema for that tool. Tool names differ by MCP implementation; map this workflow to the actual tools available (issue search/read/write, comments, labels, PR/code search).
-3. Load [../review-feature-security/SKILL.md](../review-feature-security/SKILL.md) for known-safe product patterns - not as a reason to close issues in this repo (see **Repo scope vs bounty policy** below).
+3. Read the threat models in `audits/` and the rulings in `memories/` of the security repo for known-safe product patterns - not as a reason to close issues in this repo (see **Repo scope vs bounty policy** below).
 4. For code validation and PoCs, follow the investigation bar in [../security-investigate-issue/SKILL.md](../security-investigate-issue/SKILL.md) and [../security-investigate/_shared.md](../security-investigate/_shared.md) (parse → reproduce/disprove → minimal PoC when claiming **confirmed** still exists).
 
 **Repo:** `owner` `oficonsortium`, `repo` `opencollective-security`.
@@ -22,7 +22,7 @@ Orchestrator skill. GitHub MCP is required. **Do not** open fix PRs or patch pro
 
 For this skill:
 
-- **Do not close** an issue solely because the class is non-qualifying in SECURITY.md or called out in `review-feature-security` (e.g. "DoS is out of scope", "header-only hardening"). Note bounty non-eligibility in the triage comment when useful; **leave the issue open** if the underlying concern may still exist or is an accepted backlog item.
+- **Do not close** an issue solely because the class is non-qualifying in SECURITY.md or called out in a ruling (e.g. "DoS is out of scope", "header-only hardening"). Note bounty non-eligibility in the triage comment when useful; **leave the issue open** if the underlying concern may still exist or is an accepted backlog item.
 - **Do close** when code/process review shows the issue is **no longer valid**: fixed in product (link PR/commit), **duplicate** of a canonical issue, or **technically invalid** (wrong component, repro disproved, never existed). Use `completed` for fixes, `duplicate` with the canonical link, `not_planned` only when the report itself is wrong - not when policy excludes the class.
 - **Still open** is normal for valid hardening, availability, and infra trackers even when severity is low or bounty would not pay. Triage must still state **technical validity** (confirmed / provisional / unclear / mitigated / fixed in prod but not tracked elsewhere) and suggested next steps.
 - Labels like `wontfix` or `not security` describe posture; they do **not** by themselves mean "close on triage".
@@ -89,9 +89,9 @@ The prompt must include:
 
 ### Sub-agent mandatory outcomes
 
-1. **Triage labels** - Compare body/title to [../security-audit/OC-OVERLAY.md](../security-audit/OC-OVERLAY.md). Add **only labels that already exist** on the repo. Typical gaps: `service > *`, `type > *`, `scope > *`, `severity > *`, `source > harness` for harness-origin. Fix a missing `<!-- oc-fingerprint: ... -->` in the issue body when absent and inferrable; do not invent fingerprints.
+1. **Triage labels** - Compare body/title to [../security-audit/FILING.md](../security-audit/FILING.md). Add **only labels that already exist** on the repo. Typical gaps: `service > *`, `type > *`, `scope > *`, `severity > *`, `source > harness` for harness-origin. Fix a missing `<!-- oc-fingerprint: ... -->` in the issue body when absent and inferrable; do not invent fingerprints.
 2. **Context** - Comment or body update with: related `opencollective-security` issues (search `oc-fingerprint` and keywords), fixing PRs/commits in product repos, and **missing repro fields** (auth role, mutation, affected account types) when the template is incomplete.
-3. **Still valid?** - Read current code in `/workspace/<service>` (default API). Respect known-safe **product** patterns from `review-feature-security`. Separate **bounty/policy** (informational) from **technical validity**. Close only when: **fixed**, **duplicate**, or **technically invalid**. Do **not** close because SECURITY.md excludes the class; if the concern is fixed, close as **fixed**; if not fixed but policy-excluded, **keep open** and document status.
+3. **Still valid?** - Read current code in `/workspace/<service>` (default API). Respect known-safe **product** patterns from the threat models and rulings. Separate **bounty/policy** (informational) from **technical validity**. Close only when: **fixed**, **duplicate**, or **technically invalid**. Do **not** close because SECURITY.md excludes the class; if the concern is fixed, close as **fixed**; if not fixed but policy-excluded, **keep open** and document status.
 4. **Otherwise** - Add a single triage comment: current code assessment, **technical validity** (confirmed / provisional / unclear / mitigated), optional **bounty note** when non-qualifying, suggested next step, PoC summary if run. **Stop.** No fix PRs, no product-repo commits, no `plan.md` unless the user later asks.
 5. **Review stamp** - On any successful outcome from steps 1-4 (including close), add the stamp label while preserving existing labels. Skip only on `blocked`.
 
@@ -101,8 +101,6 @@ When the issue claims an exploitable defect and local validation is feasible:
 
 - Create `opencollective-security/internal/YYYY-MM-DD-<slug>/` with a minimal runnable PoC under `poc/`; run via `./scripts/test.sh` when applicable
 - Reference path and outcome in the GitHub comment only - **never** commit PoC to OSS product repos
-
-Optional: if `opencollective-security/harness/index.json` exists and the verdict changed, upsert with `node .agents/skills/security-audit/scripts/patch-index.cjs` (appropriate `--mode`; do not rewrite the whole index).
 
 ### GitHub write etiquette
 
@@ -128,5 +126,5 @@ The sub-agent returns:
 ## What this skill does not do
 
 - Send email or bounty `reply.md` workflow ([security-investigate-report](../security-investigate-report/SKILL.md))
-- Run a full six-phase [security-audit](../security-audit/SKILL.md) hunt
+- Run a full [security-audit](../security-audit/SKILL.md)
 - Implement or PR fixes on `opencollective-api`, frontend, or other product repos

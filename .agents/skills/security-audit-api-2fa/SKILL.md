@@ -27,9 +27,9 @@ node --test .agents/skills/security-audit/scripts/enumerators.test.cjs
 
 ## Load known-safe patterns
 
-Read `.agents/skills/review-feature-security/SKILL.md` when that skill is present. Otherwise use `AGENTS.md` Security: public GraphQL introspection and permissive API CORS are not defects.
+Read `audits/api/threat-model.md` (what is and is not a finding) and the rulings in `memories/` in the security repo (`/workspace/opencollective-security`). `AGENTS.md` Security: public GraphQL introspection and permissive API CORS are not defects.
 
-OWASP framing: Multifactor Authentication. This skill's outputs (classification, optional findings.json, Bug) are the source of truth, not the cheat sheet.
+OWASP framing: Multifactor Authentication. This skill's outputs (classification, Bug) are the source of truth, not the cheat sheet.
 
 ## Classify every mutation
 
@@ -63,29 +63,13 @@ Stable across runs. No line numbers, waves, or severity in the fingerprint.
 
 ## Dedup and filing
 
-1. Search `opencollective-security/harness/index.json` (when present).
-2. Search GitHub `oficonsortium/opencollective-security` issues (open and closed).
-3. Grep `reports/` and `internal/` in the security repo checkout for the same fingerprint.
-4. Upsert hunt fields (must not rewrite `reports[]`):
-
-```bash
-node .agents/skills/security-audit/scripts/patch-index.cjs --mode hunt \
-  --index opencollective-security/harness/index.json \
-  --fingerprint 'oc:api:2fa:graphql.v2.mutation.editVendor' \
-  --verdict confirmed --repo opencollective-api \
-  --path server/graphql/v2/mutation/VendorMutations.ts --issue 200
-```
-5. File a Bug **only if confirmed and not a duplicate**. Label `source > harness`.
+1. `node .agents/skills/security-audit/scripts/context.mjs api <run-folder>` writes `KNOWN.md`: every issue of `oficonsortium/opencollective-security` (open and closed) with its fingerprint, the reports under review and the rulings. Grep it for the fingerprint and the mutation name.
+2. Grep `internal/` in the security repo checkout for the same fingerprint.
+3. File a Bug **only if confirmed and not a duplicate**, as [FILING.md](../security-audit/FILING.md) says: `scripts/file-issue.sh` adds `source > harness`.
 
 ## Artifacts
 
-Write under `opencollective-security/harness/api/runs/<YYYY-MM-DD>-<n>/` (and local gitignored `priv/security-audit/` when the security repo is not checked out). Do not patch product code from this hunter.
-
-If you produce `findings.json`, validate it:
-
-```bash
-node .agents/skills/security-audit/validate-findings.cjs path/to/findings.json
-```
+Write under the gitignored `priv/security-audit/<YYYY-MM-DD>-api-2fa/`. A run that files issues also gets a run record in the security repo, `audits/runs/<run-id>.md`, as its `audits/README.md` says. Do not patch product code from this hunter.
 
 ## Enumerator limitations
 

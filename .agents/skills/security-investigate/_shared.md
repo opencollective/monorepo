@@ -21,7 +21,7 @@ Search the security repo checkout for prior runs of the **same finding** (not me
 
 **How to search:**
 
-- Prefer `harness/index.json` by exact fingerprint, then GitHub issues (section 2 below), then grep `internal/**` and `reports/**` for fingerprints and distinctive terms in `issue.md` / `reply.md`.
+- Prefer GitHub issues by exact fingerprint (section 2 below), then grep `internal/**` and `reports/**` for fingerprints and distinctive terms in `issue.md` / `reply.md`.
 - List `internal/` folder names; match distinctive slugs (mutation names, endpoints, vuln class).
 - Read the top of promising `issue.md` / `reply.md` files (title, summary, verdict) before deciding.
 
@@ -105,6 +105,6 @@ Limits: no DB or log signature.
 
 When applicable: ordered fix plan (patch, tests, migrations/schema, rollout, owner notes).
 
-## Index upsert (after full triage, not on duplicate)
+## Fingerprint (after full triage, not on duplicate)
 
-Patch `opencollective-security/harness/index.json` with the monorepo `patch-index.cjs` (`--mode internal` for own investigations, `--mode bounty` for bounty-origin triage), linking the `internal/` folder via `--report` JSON `path` when applicable. Field ownership is in [OC-OVERLAY.md](../security-audit/OC-OVERLAY.md) — never rewrite the whole index.
+An issue filed from the triage starts with its fingerprint comment, as [FILING.md](../security-audit/FILING.md) says: later audits and triages find it by that fingerprint.

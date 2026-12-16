@@ -11,6 +11,7 @@
  *   node enumerate-v2-mutations.cjs [--root <apiRoot>] [--out <file>]
  */
 
+const fs = require('fs');
 const path = require('path');
 const lib = require('./lib-scan.cjs');
 
@@ -58,7 +59,7 @@ function configsFromExport(src, file, exportName) {
 function collectMutationConfigs(options = {}) {
   const apiRoot = lib.resolveApiRoot(options);
   const mutationDir = path.join(apiRoot, 'server/graphql/v2/mutation');
-  const indexPath = path.join(mutationDir, 'index.js');
+  const indexPath = ['index.ts', 'index.js'].map((n) => path.join(mutationDir, n)).find((p) => fs.existsSync(p));
   const indexSrc = lib.readSource(indexPath);
   const listed = loadIndexBindings(indexSrc, indexPath);
   const configs = [];
