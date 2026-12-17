@@ -361,6 +361,27 @@ sys.exit(r.returncode)
         unprotected = self.call('list-prs.sh', {'pr': pr()}, '--json', '--fast')
         self.assertEqual(json.loads(unprotected.stdout)[0]['missingRequired'], [])
 
+    def test_inventory_flags_bump_of_an_overrides_entry(self):
+        files = {'package.json': json.dumps({'overrides': {'@types/foo': '1.0.0', 'bar@^2': {'baz': '3.0.0'}}})}
+        for title, pins in [('chore(deps): update dependency @types/foo to v1.1.0', ['@types/foo']),
+                            ('fix(deps): update dependency bar to v3', ['bar']),
+                            ('fix(deps): update dependency foo to v2', [])]:
+            result = self.call('list-prs.sh', {'pr': pr(title=title), 'files': files}, '--json', '--fast')
+            self.assertEqual(json.loads(result.stdout)[0]['overridePins'], pins, result.stderr)
+        text = self.call('list-prs.sh', {'pr': pr(title='update dependency bar to v3'), 'files': files}, '--fast')
+        self.assertIn('pinned in overrides: bar', text.stdout)
+
+    def test_session_usage_defaults_to_the_running_session(self):
+        projects = self.root / '.claude' / 'projects'
+        for name in ('mine', 'other'):  # `other` is written last
+            (projects / name).mkdir(parents=True)
+            (projects / name / f'{name}.jsonl').write_text('')
+        os.utime(projects / 'mine' / 'mine.jsonl', (1, 1))
+        for session, expected in [('mine', 'mine'), ('', 'other')]:
+            env = dict(self.env, HOME=str(self.root), CLAUDE_CODE_SESSION_ID=session)
+            result = run(['node', str(SCRIPTS / 'session-usage.js'), '--json'], env=env)
+            self.assertTrue(json.loads(result.stdout)['transcript'].endswith(f'{expected}.jsonl'), result.stderr)
+
     def test_inventory_incomplete_author_page_fetches_all_commit_authors(self):
         value = pr(commits=[{'authors': [{'login': 'human'}, {'login': 'renovate[bot]'}]}])
         graphql = {'data': {'repository': {'pullRequests': {'nodes': [{

@@ -4,8 +4,9 @@
 //   node session-usage.js --since <ISO start> [--claude <session-id|transcript.jsonl>] [--codex]
 //
 // --since     the session start written in the session file; only later entries count.
-// --claude    Claude Code transcript (main + <session>/subagents/*.jsonl). Default: the most recently
-//             written transcript under ~/.claude/projects, which is the running session.
+// --claude    Claude Code transcript (main + <session>/subagents/*.jsonl). Default: the session
+//             running this script (CLAUDE_CODE_SESSION_ID), else the most recently written transcript
+//             under ~/.claude/projects, which can be another project's session.
 // --codex     also sum Codex rollouts (~/.codex/sessions) started after --since: Codex as orchestrator,
 //             and the local `codex review` runs of ai-review.sh.
 // --json      machine-readable output.
@@ -61,7 +62,7 @@ const add = (model, source, u) => {
 // Claude Code: one usage per API request, repeated on every content block of the reply: dedupe by message id.
 function claude() {
   const root = path.join(os.homedir(), '.claude', 'projects');
-  let main = opt('--claude');
+  let main = opt('--claude') || process.env.CLAUDE_CODE_SESSION_ID;
   if (main && !main.endsWith('.jsonl')) main = walk(root).find(f => path.basename(f) === `${main}.jsonl`);
   if (!main) {
     main = walk(root)

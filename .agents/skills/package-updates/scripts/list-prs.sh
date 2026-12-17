@@ -14,6 +14,10 @@ me=$(gh api user --jq .login)
 required=$(ghr api "repos/$REPO/branches/main/protection/required_status_checks" \
   --jq '([.checks[]?.context] + (.contexts // [])) | unique' 2>/dev/null) || required='[]'
 [[ "$required" == \[* ]] || required='[]'
+# packages pinned in main's npm `overrides` (nested keys included, version selectors dropped): a deliberate pin
+overrides=$(ghr api "repos/$REPO/contents/package.json" -H 'Accept: application/vnd.github.raw' 2>/dev/null \
+  | jq -c '[.overrides // {} | paths | .[] | strings | select(. != ".") | sub("(?<n>.)@.*$"; .n)] | unique' 2>/dev/null) || overrides='[]'
+[[ "$overrides" == \[* ]] || overrides='[]'
 FIELDS=number,title,headRefName,headRefOid,updatedAt,isDraft,mergeable,mergeStateStatus,statusCheckRollup,labels,author,reviewDecision
 if ! raw=$(ghr pr list -R "$REPO" --state open --limit 100 --json "$FIELDS"); then
   # the checks of 100 PRs in one GraphQL query time out (504) on api: list light, then one call per dependency PR
@@ -56,13 +60,14 @@ enriched=$(jq -c '.[]' <<<"$raw" | while read -r pr; do
     [[ "$foreign" == \[* ]] || foreign='["unknown"]'
   fi
   checks=$(checks_summary <<<"$pr")
-  jq -c --argjson checks "$checks" --argjson required "$required" --argjson behind "${behind:-null}" --argjson foreign "${foreign:-[]}" '
+  jq -c --argjson checks "$checks" --argjson required "$required" --argjson behind "${behind:-null}" --argjson foreign "${foreign:-[]}" --argjson overrides "$overrides" '
     . + {behind: $behind,
          foreign: $foreign,
          failing: $checks.failing,
          pending: $checks.pending,
          green: $checks.green,
          missingRequired: ($required - [.statusCheckRollup[] | .name // .context // empty]),
+         overridePins: ([.title | splits("[ ,]+")] as $words | [$overrides[] | select(IN($words[]))]),
          lastCheck: ([.statusCheckRollup[] | .completedAt // .startedAt // empty] | max // null),
          labels: [.labels[].name]}
     | del(.statusCheckRollup, .commitAuthors)' <<<"$pr"
@@ -77,5 +82,6 @@ jq -r '.[] | "#\(.number): " + (if (.failing|length)>0 then "FAILING " + (.faili
   + (if .mergeable=="CONFLICTING" then " | CONFLICTING" else "" end)
   + (if (.foreign|length)>0 then " | foreign commits by \(.foreign|join(","))" else "" end)
   + (if (.labels|index("blocked")) then " | label:blocked" else "" end)
+  + (if (.overridePins|length)>0 then " | pinned in overrides: \(.overridePins|join(", "))" else "" end)
   + (if (.title|test("abandoned")) then " | abandoned by Renovate" else "" end)
   + " | last check \(.lastCheck // "?" | .[0:10])"' <<<"$enriched"

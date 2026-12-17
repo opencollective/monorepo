@@ -189,6 +189,8 @@ expand before claiming completeness); other PRs only on request; fetch named PRs
   (create with color `d93f0b` if missing), list under **Major**; the user merges it from GitHub. Other majors
   are ordinary candidates once their compat fix is reviewed.
 - **Security** (`[security]`, Dependabot alerts): first in the batch, never closed for convenience.
+- **Pinned in overrides** (flagged by the inventory): the bump moves a deliberate `overrides` entry. Before
+  fixing anything, read the PR that added the pin (`git log origin/main -S'"<package>"' --oneline -- package.json`).
 - **Blocked:** `renovate/artifacts` red (fix the cause on main, then tick the checkbox), an upstream
   fix, main failing the same test, another PR first, or an ecosystem gate. Label `blocked` (create
   with color `b60205` if missing) and comment once `Blocked by <PR, package or upstream issue>.` with evidence,
